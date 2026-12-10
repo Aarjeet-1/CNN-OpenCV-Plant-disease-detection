@@ -1,6 +1,6 @@
-# Bamey — Plant Disease Clinic
+# Plant Disease Clinic
 
-Bamey is a small local web app that identifies plant leaf diseases from a photo and
+It is a small local web app that identifies plant leaf diseases from a photo and
 returns the disease name, a severity estimate, and practical treatment steps.
 
 You upload a leaf photo in the browser. The backend finds and crops the leaf with
