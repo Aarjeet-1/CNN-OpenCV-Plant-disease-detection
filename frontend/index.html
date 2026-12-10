@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI — plant disease analyser and recommendation system</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,560;7..72,680&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <a class="mark" href="#diagnose">
+        <span class="mark-leaf" aria-hidden="true"></span>
+        <span>
+          <strong>AI</strong>
+          <small>Plant disease analyser</small>
+        </span>
+      </a>
+      <nav>
+        <a href="#diagnose" data-nav="diagnose">Diagnose</a>
+        <a href="#guide" data-nav="guide">Care guide</a>
+        <span id="account-name" class="account-name"></span>
+        <button type="button" id="logout-button" class="auth-logout" hidden>Log out</button>
+      </nav>
+    </header>
+
+    <main id="diagnose" class="view">
+      <section class="intro">
+        <p class="eyebrow">Leaf photograph in, name and care out</p>
+        <h1>What is happening to this plant?</h1>
+        <p class="lede">
+          Upload a close photo of one leaf. The service finds the leaf with OpenCV,
+          classifies it with a TensorFlow model trained on your PlantVillage folders,
+          and returns the disease name with practical steps to manage it.
+        </p>
+        <p class="model-line" id="model-line">Checking whether a trained model is available…</p>
+      </section>
+
+      <section class="bench">
+        <form id="upload-form">
+          <label class="drop" id="drop">
+            <input id="file" name="file" type="file" accept="image/*" capture="environment" />
+            <span class="drop-kicker">Photograph</span>
+            <span class="drop-title" id="drop-title">Drop a leaf photo, or click to choose one</span>
+            <span class="drop-note">JPG or PNG, up to 8 MB. One leaf, filling the frame, works best. Photos that are not a leaf are turned away.</span>
+          </label>
+          <div class="actions">
+            <button type="submit" class="primary" id="submit" disabled>Read this leaf</button>
+            <button type="button" class="ghost" id="clear" hidden>Clear</button>
+          </div>
+        </form>
+
+        <div class="stage" id="stage" hidden>
+          <figure>
+            <img id="original" alt="The leaf you uploaded" />
+            <figcaption>Your photo</figcaption>
+          </figure>
+          <figure>
+            <img id="preview" alt="The leaf area sent to the model" />
+            <figcaption>What the model saw</figcaption>
+          </figure>
+        </div>
+
+        <p class="status" id="status" role="status"></p>
+
+        <article class="result" id="result" hidden>
+          <p class="eyebrow" id="result-kicker"></p>
+          <div class="result-head">
+            <h2 id="result-title"></h2>
+            <aside class="severity" id="severity" hidden>
+              <span class="severity-tag">Severity</span>
+              <strong class="severity-level" id="severity-level"></strong>
+              <span class="meter"><span class="meter-fill" id="severity-fill"></span></span>
+              <span class="severity-detail" id="severity-detail"></span>
+            </aside>
+          </div>
+          <p class="confidence" id="result-confidence"></p>
+          <p class="summary" id="result-summary"></p>
+          <p class="pathogen" id="result-pathogen"></p>
+          <h3 id="steps-heading">Treatment</h3>
+          <ol id="result-steps"></ol>
+          <p class="prevention" id="result-prevention"></p>
+          <div id="alternatives"></div>
+        </article>
+      </section>
+    </main>
+
+    <section id="guide" class="view guide" hidden>
+      <div class="intro">
+        <p class="eyebrow">All Plant Disease labels</p>
+        <h1>Care guide</h1>
+        <p class="lede">
+          Every labeled folder has a short management note. Labels the current model
+          can actually score are marked “in this model”.
+        </p>
+        <label class="search">
+          <span>Search plants or diseases</span>
+          <input id="query" type="search" placeholder="tomato, rust, mildew…" />
+        </label>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+{
+  "created_at": "2026-12-10T07:37:41.308887+00:00",
+  "tensorflow": "2.22.0",
+  "architecture": "MobileNetV2",
+  "image_size": 160,
+  "variant": "grayscale",
+  "dataset": "/home/aarjeet/Desktop/bamey_project/plantvillage dataset/grayscale",
+  "classes": [
+    "Apple___Apple_scab",
+    "Apple___Black_rot",
+    "Apple___Cedar_apple_rust",
+    "Apple___healthy",
+    "Blueberry___healthy",
+    "Cherry_(including_sour)___Powdery_mildew",
+    "Cherry_(including_sour)___healthy",
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+    "Orange___Haunglongbing_(Citrus_greening)"
+  ],
+  "train_images": 3027,
+  "val_images": 662,
+  "val_loss": 0.1193,
+  "val_accuracy": 0.9698,
+  "per_class": [
+    {
+      "label": "Apple___Apple_scab",
+      "val_images": 86,
+      "val_accuracy": 0.8605
+    },
+    {
+      "label": "Apple___Black_rot",
+      "val_images": 10,
+      "val_accuracy": 1.0
+    },
+    {
+      "label": "Apple___Cedar_apple_rust",
+      "val_images": 50,
+      "val_accuracy": 1.0
+    },
+    {
+      "label": "Apple___healthy",
+      "val_images": 86,
+      "val_accuracy": 0.9767
+    },
+    {
+      "label": "Blueberry___healthy",
+      "val_images": 86,
+      "val_accuracy": 0.9884
+    },
+    {
+      "label": "Cherry_(including_sour)___Powdery_mildew",
+      "val_images": 86,
+      "val_accuracy": 0.9767
+    },
+    {
+      "label": "Cherry_(including_sour)___healthy",
+      "val_images": 86,
+      "val_accuracy": 0.9651
+    },
+    {
+      "label": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+      "val_images": 86,
+      "val_accuracy": 1.0
+    },
+    {
+      "label": "Orange___Haunglongbing_(Citrus_greening)",
+      "val_images": 86,
+      "val_accuracy": 1.0
+    }
+  ],
+  "head_epochs_ran": 6,
+  "fine_tune_epochs_ran": 3
+}

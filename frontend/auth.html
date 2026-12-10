@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login/Signup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,560;7..72,680&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="page auth-shell">
+    <header class="top">
+      <a class="mark" href="/auth.html">
+        <span class="mark-leaf" aria-hidden="true"></span>
+        <span>
+          <strong>AI</strong>
+          <small>Plant disease analyser</small>
+        </span>
+      </a>
+    </header>
+
+    <section class="auth-view">
+      <div class="auth-card">
+        <p class="eyebrow">Account</p>
+        <h1 id="auth-heading">Welcome back</h1>
+
+        <div class="auth-tabs" aria-label="Account action">
+          <button type="button" class="auth-tab active" data-auth-tab="login">Log in</button>
+          <button type="button" class="auth-tab" data-auth-tab="signup">Sign up</button>
+        </div>
+
+        <form id="login-form" class="auth-form">
+          <label>
+            Email
+            <input type="email" name="email" autocomplete="email" required />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" autocomplete="current-password" minlength="8" required />
+          </label>
+          <button type="submit" class="primary">Log in</button>
+        </form>
+
+        <form id="signup-form" class="auth-form" hidden>
+          <label>
+            Name
+            <input type="text" name="name" autocomplete="name" minlength="2" required />
+          </label>
+          <label>
+            Email
+            <input type="email" name="email" autocomplete="email" required />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" autocomplete="new-password" minlength="8" required />
+          </label>
+          <button type="submit" class="primary">Create account</button>
+        </form>
+
+        <p class="auth-status" id="auth-status" role="status"></p>
+      </div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+</body>
+</html>

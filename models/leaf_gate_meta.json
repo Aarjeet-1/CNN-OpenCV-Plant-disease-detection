@@ -1,0 +1,12 @@
+{
+  "created_at": "2026-12-10T07:42:26.893426+00:00",
+  "tensorflow": "2.22.0",
+  "architecture": "MobileNetV2 leaf gate",
+  "image_size": 160,
+  "train_images": 3754,
+  "val_images": 824,
+  "threshold": 0.2,
+  "leaf_recall": 1.0,
+  "nonleaf_recall": 1.0,
+  "accuracy": 1.0
+}
