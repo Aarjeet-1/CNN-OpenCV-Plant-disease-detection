@@ -184,6 +184,47 @@ def build_model() -> keras.Model:
     return keras.Model(inputs, outputs, name="leaf_gate")
 
 
+def binary_scores(
+    y_true: np.ndarray, probabilities: np.ndarray, threshold: float = 0.5
+) -> dict[str, float]:
+    predicted = probabilities >= threshold
+    leaf = y_true == 1
+    true_positive = int(np.sum(predicted & leaf))
+    false_positive = int(np.sum(predicted & ~leaf))
+    false_negative = int(np.sum(~predicted & leaf))
+    true_negative = int(np.sum(~predicted & ~leaf))
+    precision = true_positive / (true_positive + false_positive) if true_positive + false_positive else 0.0
+    recall = true_positive / (true_positive + false_negative) if true_positive + false_negative else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    accuracy = (true_positive + true_negative) / len(y_true) if len(y_true) else 0.0
+    specificity = true_negative / (true_negative + false_positive) if true_negative + false_positive else 0.0
+    return {
+        "accuracy": round(accuracy, 4),
+        "precision": round(precision, 4),
+        "recall": round(recall, 4),
+        "f1": round(f1, 4),
+        "specificity": round(specificity, 4),
+    }
+
+
+class ValidationMetrics(keras.callbacks.Callback):
+    """Compute binary P/R/F1 on the validation set at the end of every epoch."""
+
+    def __init__(self, val_x: np.ndarray, val_y: np.ndarray, threshold: float = 0.5) -> None:
+        super().__init__()
+        self.val_x = val_x
+        self.val_y = val_y
+        self.threshold = threshold
+        self.history: list[dict[str, float]] = []
+
+    def on_epoch_end(self, epoch: int, logs: dict | None = None) -> None:
+        probabilities = self.model.predict(self.val_x, verbose=0).reshape(-1)
+        scores = binary_scores(self.val_y, probabilities, self.threshold)
+        self.history.append(scores)
+        if logs is not None:
+            logs.update({f"val_{key}": value for key, value in scores.items()})
+
+
 def choose_threshold(probabilities: np.ndarray, labels: np.ndarray) -> dict:
     best: dict | None = None
     for step in range(20, 91):
@@ -237,6 +278,8 @@ def main() -> None:
     )
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     model_path = MODEL_DIR / "leaf_gate.keras"
+    val_x_float = val_x.astype(np.float32)
+    metrics_cb = ValidationMetrics(val_x_float, val_y)
     model.fit(
         make_dataset(train_x, train_y, training=True),
         validation_data=make_dataset(val_x, val_y, training=False),
@@ -246,13 +289,15 @@ def main() -> None:
                 monitor="val_accuracy",
                 patience=2,
                 restore_best_weights=True,
-            )
+            ),
+            metrics_cb,
         ],
     )
     model.save(model_path)
 
-    probabilities = model.predict(val_x.astype(np.float32), verbose=0).reshape(-1)
+    probabilities = model.predict(val_x_float, verbose=0).reshape(-1)
     chosen = choose_threshold(probabilities, val_y)
+    final_scores = binary_scores(val_y, probabilities, chosen["threshold"])
     meta = {
         "created_at": datetime.now(timezone.utc).isoformat(),
         "tensorflow": tf.__version__,
@@ -261,6 +306,10 @@ def main() -> None:
         "train_images": int(len(train_x)),
         "val_images": int(len(val_x)),
         **chosen,
+        "precision": final_scores["precision"],
+        "f1": final_scores["f1"],
+        "specificity": final_scores["specificity"],
+        "history": metrics_cb.history,
     }
     (MODEL_DIR / "leaf_gate_meta.json").write_text(json.dumps(meta, indent=2))
     print(

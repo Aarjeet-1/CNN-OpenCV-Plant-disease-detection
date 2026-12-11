@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-12-10T07:37:41.308887+00:00",
+  "created_at": "2026-12-10T18:22:27.867035+00:00",
   "tensorflow": "2.22.0",
   "architecture": "MobileNetV2",
   "image_size": 160,
@@ -18,13 +18,17 @@
   ],
   "train_images": 3027,
   "val_images": 662,
-  "val_loss": 0.1193,
-  "val_accuracy": 0.9698,
+  "val_loss": 0.1172,
+  "val_accuracy": 0.9713,
+  "precision": 0.948,
+  "recall": 0.9727,
+  "f1": 0.9575,
+  "weighted_f1": 0.9717,
   "per_class": [
     {
       "label": "Apple___Apple_scab",
       "val_images": 86,
-      "val_accuracy": 0.8605
+      "val_accuracy": 0.9535
     },
     {
       "label": "Apple___Black_rot",
@@ -34,27 +38,27 @@
     {
       "label": "Apple___Cedar_apple_rust",
       "val_images": 50,
-      "val_accuracy": 1.0
+      "val_accuracy": 0.94
     },
     {
       "label": "Apple___healthy",
       "val_images": 86,
-      "val_accuracy": 0.9767
+      "val_accuracy": 0.9419
     },
     {
       "label": "Blueberry___healthy",
       "val_images": 86,
-      "val_accuracy": 0.9884
+      "val_accuracy": 0.9651
     },
     {
       "label": "Cherry_(including_sour)___Powdery_mildew",
       "val_images": 86,
-      "val_accuracy": 0.9767
+      "val_accuracy": 0.9651
     },
     {
       "label": "Cherry_(including_sour)___healthy",
       "val_images": 86,
-      "val_accuracy": 0.9651
+      "val_accuracy": 0.9884
     },
     {
       "label": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
@@ -68,5 +72,57 @@
     }
   ],
   "head_epochs_ran": 6,
-  "fine_tune_epochs_ran": 3
+  "fine_tune_epochs_ran": 2,
+  "head_history": [
+    {
+      "precision": 0.8703,
+      "recall": 0.9023,
+      "f1": 0.8778,
+      "weighted_f1": 0.9113
+    },
+    {
+      "precision": 0.8859,
+      "recall": 0.9337,
+      "f1": 0.8901,
+      "weighted_f1": 0.9345
+    },
+    {
+      "precision": 0.9398,
+      "recall": 0.9516,
+      "f1": 0.9447,
+      "weighted_f1": 0.9595
+    },
+    {
+      "precision": 0.9113,
+      "recall": 0.9562,
+      "f1": 0.9221,
+      "weighted_f1": 0.9558
+    },
+    {
+      "precision": 0.9408,
+      "recall": 0.9567,
+      "f1": 0.9466,
+      "weighted_f1": 0.9653
+    },
+    {
+      "precision": 0.948,
+      "recall": 0.9727,
+      "f1": 0.9575,
+      "weighted_f1": 0.9717
+    }
+  ],
+  "fine_tune_history": [
+    {
+      "precision": 0.9635,
+      "recall": 0.9745,
+      "f1": 0.9684,
+      "weighted_f1": 0.9712
+    },
+    {
+      "precision": 0.9713,
+      "recall": 0.9634,
+      "f1": 0.9666,
+      "weighted_f1": 0.9697
+    }
+  ]
 }

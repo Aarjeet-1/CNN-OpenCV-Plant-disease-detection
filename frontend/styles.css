@@ -237,6 +237,17 @@ figcaption {
 .confidence.ok { color: var(--ok); }
 .confidence.warn { color: var(--warn); }
 
+.quality {
+  margin: 4px 0 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.quality-sharp { color: var(--ok); }
+.quality-acceptable { color: #5c6758; }
+.quality-blurry { color: var(--warn); }
+
 .result-head {
   display: flex;
   gap: 18px;

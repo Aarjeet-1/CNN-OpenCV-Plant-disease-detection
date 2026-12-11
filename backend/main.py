@@ -22,6 +22,7 @@ from backend.imaging import (
     IMAGE_SIZE,
     decode_image,
     encode_jpeg,
+    estimate_blur_score,
     estimate_lesion_percent,
     prepare_rgb,
     resize_rgb,
@@ -36,6 +37,7 @@ LEAF_GATE_PATH = ROOT / "models" / "leaf_gate.keras"
 LEAF_GATE_META_PATH = ROOT / "models" / "leaf_gate_meta.json"
 FRONTEND = ROOT / "frontend"
 MAX_BYTES = 8 * 1024 * 1024
+BLUR_SCORE_THRESHOLD = 115.0
 
 _model: keras.Model | None = None
 _meta: dict | None = None
@@ -72,6 +74,14 @@ def load_artifacts() -> None:
         return
     _leaf_gate = keras.models.load_model(LEAF_GATE_PATH)
     _leaf_gate_meta = json.loads(LEAF_GATE_META_PATH.read_text())
+
+
+def blur_quality(score: float, threshold: float) -> str:
+    if score < threshold:
+        return "Blurry"
+    if score < threshold * 1.35:
+        return "Acceptable"
+    return "Sharp"
 
 
 @asynccontextmanager
@@ -152,6 +162,25 @@ async def predict(request: Request, file: UploadFile = File(...)) -> dict:
 
     image_size = int(_meta.get("image_size", IMAGE_SIZE))
     full_frame = resize_rgb(bgr, image_size)
+    blur_score = estimate_blur_score(bgr)
+    quality = blur_quality(blur_score, BLUR_SCORE_THRESHOLD)
+    if blur_score < BLUR_SCORE_THRESHOLD:
+        preview = base64.b64encode(encode_jpeg(full_frame)).decode("ascii")
+        return {
+            "is_leaf": False,
+            "leaf_confidence": None,
+            "rejected": True,
+            "rejected_reason": "blurry",
+            "blur_score": round(float(blur_score), 2),
+            "blur_threshold": BLUR_SCORE_THRESHOLD,
+            "blur_quality": quality,
+            "message": (
+                "This photo looks blurry, so the model may guess incorrectly. "
+                "Retake it in good light and keep the leaf in sharp focus."
+            ),
+            "preview": f"data:image/jpeg;base64,{preview}",
+        }
+
     leaf_confidence = None
     if _leaf_gate is not None and _leaf_gate_meta is not None:
         leaf_score = _leaf_gate.predict(
@@ -166,6 +195,10 @@ async def predict(request: Request, file: UploadFile = File(...)) -> dict:
                 "is_leaf": False,
                 "leaf_confidence": leaf_confidence,
                 "rejected": True,
+                "rejected_reason": "non_leaf",
+                "blur_score": round(float(blur_score), 2),
+                "blur_threshold": BLUR_SCORE_THRESHOLD,
+                "blur_quality": quality,
                 "message": (
                     "This photo does not look like a plant leaf, so no disease was called. "
                     "Upload a close picture of a single leaf."
@@ -213,6 +246,9 @@ async def predict(request: Request, file: UploadFile = File(...)) -> dict:
         "confidence": best["confidence"],
         "uncertain": uncertain,
         "severity": severity,
+        "blur_score": round(float(blur_score), 2),
+        "blur_threshold": BLUR_SCORE_THRESHOLD,
+        "blur_quality": quality,
         "summary": guide["summary"],
         "steps": guide["steps"],
         "prevention": guide["prevention"],

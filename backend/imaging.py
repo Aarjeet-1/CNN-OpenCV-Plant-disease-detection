@@ -6,6 +6,73 @@ import cv2
 import numpy as np
 
 IMAGE_SIZE = 160
+UPSCALE_EDGE = 1.02
+DOWNSCALE_EDGE = 0.98
+
+
+def _resize_preserve_detail(rgb: np.ndarray, size: int) -> np.ndarray:
+    height, width = rgb.shape[:2]
+    if height <= 0 or width <= 0:
+        raise ValueError("Invalid image dimensions.")
+
+    scale_y = size / float(height)
+    scale_x = size / float(width)
+    scale = min(scale_x, scale_y)
+
+    if scale > UPSCALE_EDGE:
+        interpolation = cv2.INTER_CUBIC
+    elif scale < DOWNSCALE_EDGE:
+        interpolation = cv2.INTER_AREA
+    else:
+        interpolation = cv2.INTER_LINEAR
+
+    resized = cv2.resize(rgb, (size, size), interpolation=interpolation)
+
+    # Mild unsharp mask to recover edge contrast lost during resize.
+    if scale < 1.0:
+        blurred = cv2.GaussianBlur(resized, (0, 0), 0.8)
+        resized = cv2.addWeighted(resized, 1.12, blurred, -0.12, 0)
+    return resized
+
+
+def estimate_blur_score(bgr: np.ndarray) -> float:
+    """Return a focus score where lower values are blurrier.
+
+    The score combines contrast-normalized Laplacian variance and Tenengrad
+    gradient energy after resizing to a stable analysis size so it behaves
+    consistently across camera resolutions and leaf lighting.
+    """
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    height, width = gray.shape[:2]
+    if height < 8 or width < 8:
+        return 0.0
+
+    # Normalize scale so scores are less tied to camera resolution.
+    scale = 256.0 / float(min(height, width))
+    if scale < 1.0:
+        gray = cv2.resize(
+            gray,
+            (int(round(width * scale)), int(round(height * scale))),
+            interpolation=cv2.INTER_AREA,
+        )
+
+    denoised = cv2.GaussianBlur(gray, (3, 3), 0)
+    contrast = float(np.std(denoised))
+    if contrast < 5.0:
+        return 0.0
+
+    # Normalize edge energy by image contrast (clamped for very flat images)
+    # so dark/low-contrast sharp leaves are not penalized as blurry.
+    denom = max(contrast, 16.0) ** 2
+    lap_var = float(cv2.Laplacian(denoised, cv2.CV_64F).var()) / denom
+
+    grad_x = cv2.Sobel(denoised, cv2.CV_32F, 1, 0, ksize=3)
+    grad_y = cv2.Sobel(denoised, cv2.CV_32F, 0, 1, ksize=3)
+    tenengrad = float(np.mean(grad_x * grad_x + grad_y * grad_y)) / denom
+
+    return (85.0 * float(np.log1p(lap_var * 100.0))) + (
+        15.0 * float(np.log1p(tenengrad * 10.0))
+    )
 
 
 def decode_image(image_bytes: bytes) -> np.ndarray:
@@ -73,14 +140,14 @@ def focus_leaf(bgr: np.ndarray) -> tuple[np.ndarray, bool]:
 def resize_rgb(bgr: np.ndarray, size: int = IMAGE_SIZE) -> np.ndarray:
     """Resize the whole photo. Used by the leaf check, which must see the full frame."""
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-    return cv2.resize(rgb, (size, size), interpolation=cv2.INTER_AREA)
+    return _resize_preserve_detail(rgb, size)
 
 
 def prepare_rgb(bgr: np.ndarray, size: int = IMAGE_SIZE) -> tuple[np.ndarray, bool]:
     """Return a uint8 RGB image of shape (size, size, 3) and whether it was cropped."""
     cropped, did_crop = focus_leaf(bgr)
     rgb = cv2.cvtColor(cropped, cv2.COLOR_BGR2RGB)
-    resized = cv2.resize(rgb, (size, size), interpolation=cv2.INTER_AREA)
+    resized = _resize_preserve_detail(rgb, size)
     return resized, did_crop
 
 

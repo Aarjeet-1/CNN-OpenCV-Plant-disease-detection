@@ -236,13 +236,24 @@ function paintResult(payload) {
   const steps = document.querySelector("#result-steps");
   const prevention = document.querySelector("#result-prevention");
   const alternatives = document.querySelector("#alternatives");
+  const quality = document.querySelector("#result-quality");
+  const qualityLabel = payload.blur_quality || "Unknown";
+  quality.textContent = `Image quality: ${qualityLabel} (score ${Math.round(payload.blur_score || 0)}, threshold ${Math.round(payload.blur_threshold || 0)})`;
+  quality.className = `quality quality-${qualityLabel.toLowerCase()}`;
   if (payload.is_leaf === false) {
+    const reason = payload.rejected_reason || "non_leaf";
     document.querySelector("#result-kicker").textContent = "Not a leaf";
     document.querySelector("#result-title").textContent = "No disease called";
     paintSeverity(null);
     const confidence = document.querySelector("#result-confidence");
     confidence.className = "confidence warn";
-    confidence.textContent = `Leaf check ${Math.round(payload.leaf_confidence * 100)}%`;
+    if (reason === "blurry") {
+      document.querySelector("#result-kicker").textContent = "Image quality";
+      document.querySelector("#result-title").textContent = "Photo is too blurry";
+      confidence.textContent = "Retake with better focus for reliable diagnosis.";
+    } else {
+      confidence.textContent = `Leaf check ${Math.round((payload.leaf_confidence || 0) * 100)}%`;
+    }
     document.querySelector("#result-summary").textContent = payload.message;
     document.querySelector("#result-pathogen").textContent = "";
     stepsHeading.hidden = true;

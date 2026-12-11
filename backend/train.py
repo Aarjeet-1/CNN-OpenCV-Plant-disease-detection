@@ -135,6 +135,51 @@ def class_weights(labels: np.ndarray, class_count: int) -> dict[int, float]:
     return {index: total / (class_count * count) for index, count in enumerate(counts) if count > 0}
 
 
+def macro_scores(y_true: np.ndarray, y_pred: np.ndarray, class_count: int) -> dict[str, float]:
+    """Macro-averaged precision, recall and F1 plus the weighted F1."""
+    confusion = np.zeros((class_count, class_count), dtype=np.int64)
+    np.add.at(confusion, (y_true, y_pred), 1)
+    precision: list[float] = []
+    recall: list[float] = []
+    f1: list[float] = []
+    support: list[int] = []
+    for index in range(class_count):
+        true_positive = confusion[index, index]
+        false_positive = int(confusion[:, index].sum()) - true_positive
+        false_negative = int(confusion[index, :].sum()) - true_positive
+        p = true_positive / (true_positive + false_positive) if true_positive + false_positive else 0.0
+        r = true_positive / (true_positive + false_negative) if true_positive + false_negative else 0.0
+        precision.append(p)
+        recall.append(r)
+        f1.append(2 * p * r / (p + r) if p + r else 0.0)
+        support.append(int(confusion[index, :].sum()))
+    return {
+        "precision": round(float(np.mean(precision)), 4),
+        "recall": round(float(np.mean(recall)), 4),
+        "f1": round(float(np.mean(f1)), 4),
+        "weighted_f1": round(float(np.average(f1, weights=support)), 4),
+    }
+
+
+class ValidationMetrics(keras.callbacks.Callback):
+    """Compute macro P/R/F1 on the validation set at the end of every epoch."""
+
+    def __init__(self, val_x: np.ndarray, val_y: np.ndarray, class_count: int) -> None:
+        super().__init__()
+        self.val_x = val_x
+        self.val_y = val_y
+        self.class_count = class_count
+        self.history: list[dict[str, float]] = []
+
+    def on_epoch_end(self, epoch: int, logs: dict | None = None) -> None:
+        probabilities = self.model.predict(self.val_x, verbose=0)
+        predicted = np.argmax(probabilities, axis=1)
+        scores = macro_scores(self.val_y, predicted, self.class_count)
+        self.history.append(scores)
+        if logs is not None:
+            logs.update({f"val_{key}": value for key, value in scores.items()})
+
+
 def build_model(class_count: int) -> tuple[keras.Model, keras.Model]:
     inputs = keras.Input(shape=(IMAGE_SIZE, IMAGE_SIZE, 3))
     x = keras.applications.mobilenet_v2.preprocess_input(inputs) #use of mobile net
@@ -186,18 +231,19 @@ def main() -> None:
     model, base = build_model(len(class_names))
     compile_model(model, 1e-3)
 
-    callbacks = [
-        keras.callbacks.EarlyStopping(
-            monitor="val_accuracy",
-            patience=2,
-            restore_best_weights=True,
-        ),
-        keras.callbacks.ModelCheckpoint(
-            str(model_path),
-            monitor="val_accuracy",
-            save_best_only=True,
-        ),
-    ]
+    val_x_float = val_x.astype(np.float32)
+    head_metrics = ValidationMetrics(val_x_float, val_y, len(class_names))
+    fine_metrics = ValidationMetrics(val_x_float, val_y, len(class_names))
+    early_stop = keras.callbacks.EarlyStopping(
+        monitor="val_accuracy",
+        patience=2,
+        restore_best_weights=True,
+    )
+    checkpoint = keras.callbacks.ModelCheckpoint(
+        str(model_path),
+        monitor="val_accuracy",
+        save_best_only=True,
+    )
 
     print("Training the classifier head...", flush=True)
     history = model.fit(
@@ -205,7 +251,7 @@ def main() -> None:
         validation_data=val_ds,
         epochs=HEAD_EPOCHS,
         class_weight=weights,
-        callbacks=callbacks,
+        callbacks=[early_stop, checkpoint, head_metrics],
     )
 
     print("Fine-tuning the top of MobileNetV2...", flush=True)
@@ -218,7 +264,7 @@ def main() -> None:
         validation_data=val_ds,
         epochs=FINE_EPOCHS,
         class_weight=weights,
-        callbacks=callbacks,
+        callbacks=[early_stop, checkpoint, fine_metrics],
     )
 
     # Checkpoint already holds the best weights. Reload so meta matches the file.
@@ -226,6 +272,7 @@ def main() -> None:
     val_loss, val_accuracy = model.evaluate(val_ds, verbose=0)
     probabilities = model.predict(val_ds, verbose=0)
     predicted = np.argmax(probabilities, axis=1)
+    overall = macro_scores(val_y, predicted, len(class_names))
     per_class = []
     for index, name in enumerate(class_names):
         mask = val_y == index
@@ -252,9 +299,15 @@ def main() -> None:
         "val_images": len(val_items),
         "val_loss": round(float(val_loss), 4),
         "val_accuracy": round(float(val_accuracy), 4),
+        "precision": overall["precision"],
+        "recall": overall["recall"],
+        "f1": overall["f1"],
+        "weighted_f1": overall["weighted_f1"],
         "per_class": per_class,
         "head_epochs_ran": len(history.history.get("loss", [])),
         "fine_tune_epochs_ran": len(fine_history.history.get("loss", [])),
+        "head_history": head_metrics.history,
+        "fine_tune_history": fine_metrics.history,
     }
     (MODEL_DIR / "model_meta.json").write_text(json.dumps(meta, indent=2))
     print(f"Saved {model_path}", flush=True)
